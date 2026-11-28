@@ -1,0 +1,5 @@
+{
+  "name": "GlobalReach International Buyer Dashboard",
+  "description": "A web-based dashboard for finding and managing international recruitment buyers using API Export and Manual Export techniques, organizing buyer databases, and exporting records to Excel.",
+  "requestFramePermissions": []
+}

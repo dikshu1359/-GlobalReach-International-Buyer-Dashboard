@@ -1,0 +1,675 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 4.1: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Pillar 3: Global Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(ownerId) {
+      return isVerifiedUser() && ownerId == request.auth.uid;
+    }
+
+    function isValidOptStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Validation Blueprints (Pillar 2) ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid', 'email', 'displayName', 'defaultExportFormat',
+        'notificationsEnabled', 'autoRuleHighPriorityTask', 'autoRuleFollowUpReminder',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid', 'email', 'displayName', 'organization', 'roleTitle',
+        'defaultRegion', 'defaultExportFormat', 'notificationsEnabled',
+        'autoRuleHighPriorityTask', 'autoRuleFollowUpReminder', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.uid)
+      && data.uid == request.auth.uid
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+      && isValidOptStr(data, 'organization', 160)
+      && isValidOptStr(data, 'roleTitle', 120)
+      && isValidOptStr(data, 'defaultRegion', 60)
+      && data.defaultExportFormat in ['xlsx', 'csv', 'json']
+      && data.notificationsEnabled is bool
+      && data.autoRuleHighPriorityTask is bool
+      && data.autoRuleFollowUpReminder is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidBuyer(data) {
+      return data.keys().hasAll([
+        'ownerId', 'companyName', 'country', 'region', 'sector',
+        'email', 'annualDemand', 'stage', 'technique', 'isSample',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'companyName', 'country', 'city', 'region', 'sector',
+        'contactName', 'contactRole', 'email', 'phone', 'website',
+        'licenseNumber', 'annualDemand', 'stage', 'technique',
+        'followUpDate', 'notes', 'isSample', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 180
+      && data.country is string && data.country.size() >= 1 && data.country.size() <= 100
+      && isValidOptStr(data, 'city', 100)
+      && data.region is string && data.region.size() >= 1 && data.region.size() <= 60
+      && data.sector is string && data.sector.size() >= 1 && data.sector.size() <= 80
+      && isValidOptStr(data, 'contactName', 120)
+      && isValidOptStr(data, 'contactRole', 120)
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+      && isValidOptStr(data, 'phone', 60)
+      && isValidOptStr(data, 'website', 300)
+      && isValidOptStr(data, 'licenseNumber', 80)
+      && data.annualDemand is number && data.annualDemand >= 0 && data.annualDemand <= 1000000
+      && data.stage in ['New', 'Researching', 'Contacted', 'Interested', 'Negotiation', 'Converted', 'On Hold']
+      && data.technique in ['API Export', 'Manual Export']
+      && isValidOptStr(data, 'followUpDate', 32)
+      && isValidOptStr(data, 'notes', 2000)
+      && data.isSample is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidOpportunity(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'country', 'industry', 'source',
+        'priority', 'score', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'country', 'industry', 'description',
+        'source', 'priority', 'score', 'status', 'dueDate',
+        'relatedBuyerId', 'relatedCompanyName', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && data.country is string && data.country.size() >= 1 && data.country.size() <= 100
+      && data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 80
+      && isValidOptStr(data, 'description', 2000)
+      && data.source in ['Market Intelligence', 'API Export', 'Manual Research', 'Partner Referral']
+      && data.priority in ['Low', 'Medium', 'High', 'Critical']
+      && data.score is number && data.score >= 0 && data.score <= 100
+      && data.status in ['Open', 'Evaluating', 'Pursuing', 'Won', 'Archived']
+      && isValidOptStr(data, 'dueDate', 32)
+      && isValidOptStr(data, 'relatedBuyerId', 128)
+      && isValidOptStr(data, 'relatedCompanyName', 180)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRelationship(data) {
+      return data.keys().hasAll([
+        'ownerId', 'sourceBuyerId', 'sourceCompanyName',
+        'targetBuyerId', 'targetCompanyName', 'relationshipType',
+        'strength', 'status', 'interactionCount', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'sourceBuyerId', 'sourceCompanyName',
+        'targetBuyerId', 'targetCompanyName', 'relationshipType',
+        'strength', 'status', 'notes', 'lastInteractionDate',
+        'interactionCount', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && isValidId(data.sourceBuyerId)
+      && isValidId(data.targetBuyerId)
+      && data.sourceBuyerId != data.targetBuyerId
+      && data.sourceCompanyName is string && data.sourceCompanyName.size() >= 1 && data.sourceCompanyName.size() <= 180
+      && data.targetCompanyName is string && data.targetCompanyName.size() >= 1 && data.targetCompanyName.size() <= 180
+      && data.relationshipType in ['Partner', 'Subsidiary', 'Supplier', 'Joint Venture', 'Client Group', 'Referral Network']
+      && data.strength is number && data.strength >= 1 && data.strength <= 5
+      && data.status in ['Active', 'Developing', 'Dormant']
+      && isValidOptStr(data, 'notes', 1000)
+      && isValidOptStr(data, 'lastInteractionDate', 32)
+      && data.interactionCount is number && data.interactionCount >= 0 && data.interactionCount <= 10000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidRelationshipInteraction(data) {
+      return data.keys().hasAll([
+        'ownerId', 'relationshipId', 'channel', 'summary', 'interactionDate', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'relationshipId', 'channel', 'summary', 'interactionDate', 'createdAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && isValidId(data.relationshipId)
+      && data.channel in ['Call', 'Meeting', 'Email Note', 'Briefing']
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 600
+      && data.interactionDate is string && data.interactionDate.size() >= 1 && data.interactionDate.size() <= 32
+      && data.createdAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'priority', 'status', 'isAutomated', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'description', 'priority', 'status', 'dueDate',
+        'relatedBuyerId', 'relatedOpportunityId', 'dependsOnTaskId',
+        'triggeredByRuleId', 'isAutomated', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && isValidOptStr(data, 'description', 1000)
+      && data.priority in ['Low', 'Medium', 'High']
+      && data.status in ['Pending', 'In Progress', 'Completed']
+      && isValidOptStr(data, 'dueDate', 32)
+      && isValidOptStr(data, 'relatedBuyerId', 128)
+      && isValidOptStr(data, 'relatedOpportunityId', 128)
+      && isValidOptStr(data, 'dependsOnTaskId', 128)
+      && isValidOptStr(data, 'triggeredByRuleId', 128)
+      && data.isAutomated is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkflowRule(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'triggerType', 'actionType', 'enabled', 'executionCount', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'triggerType', 'actionType', 'enabled',
+        'executionCount', 'lastTriggeredAt', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && data.triggerType in ['HIGH_PRIORITY_OPPORTUNITY', 'BUYER_FOLLOWUP_DUE', 'LEAD_STAGE_INTERESTED', 'LEAD_STAGE_CONVERTED']
+      && data.actionType in ['CREATE_FOLLOWUP_TASK', 'CREATE_NOTIFICATION', 'GENERATE_DRAFT_REMINDER']
+      && data.enabled is bool
+      && data.executionCount is number && data.executionCount >= 0 && data.executionCount <= 1000000
+      && isValidOptStr(data, 'lastTriggeredAt', 40)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+        'ownerId', 'title', 'message', 'category', 'read', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'title', 'message', 'category', 'read', 'linkView', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+      && data.message is string && data.message.size() >= 1 && data.message.size() <= 600
+      && data.category in ['workflow', 'opportunity', 'buyer', 'export', 'system']
+      && data.read is bool
+      && isValidOptStr(data, 'linkView', 64)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunicationDraft(data) {
+      return data.keys().hasAll([
+        'ownerId', 'communicationType', 'subject', 'body', 'tone', 'status', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'buyerId', 'companyName', 'recipientEmail',
+        'communicationType', 'subject', 'body', 'tone', 'status',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && isValidOptStr(data, 'buyerId', 128)
+      && isValidOptStr(data, 'companyName', 180)
+      && isValidOptStr(data, 'recipientEmail', 200)
+      && data.communicationType in ['Business Email', 'Partnership Proposal', 'Meeting Request', 'Follow-up', 'Business Introduction']
+      && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 240
+      && data.body is string && data.body.size() >= 1 && data.body.size() <= 6000
+      && data.tone in ['Executive', 'Consultative', 'Direct']
+      && data.status in ['Draft', 'Ready', 'Archived']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchCollection(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly(['ownerId', 'name', 'description', 'color', 'createdAt', 'updatedAt'])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+      && isValidOptStr(data, 'description', 800)
+      && isValidOptStr(data, 'color', 32)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidResearchNote(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'category', 'content', 'tags', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly([
+        'ownerId', 'collectionId', 'title', 'category', 'country', 'industry',
+        'content', 'tags', 'attachmentName', 'attachmentSummary', 'opportunityScore',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && isValidOptStr(data, 'collectionId', 128)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && data.category in ['Market Research', 'Country Comparison', 'Strategy Note', 'Company Dossier', 'Saved Report']
+      && isValidOptStr(data, 'country', 100)
+      && isValidOptStr(data, 'industry', 80)
+      && data.content is string && data.content.size() >= 1 && data.content.size() <= 12000
+      && data.tags is list && data.tags.size() <= 10
+      && (data.tags.size() == 0 || (data.tags[0] is string && data.tags[0].size() <= 40))
+      && isValidOptStr(data, 'attachmentName', 200)
+      && isValidOptStr(data, 'attachmentSummary', 2000)
+      && (!('opportunityScore' in data) || (data.opportunityScore is number && data.opportunityScore >= 0 && data.opportunityScore <= 100))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomKpi(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'metricType', 'targetValue', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'metricType', 'filterRegion', 'filterSector',
+        'targetValue', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+      && data.metricType in ['BUYER_COUNT', 'ANNUAL_DEMAND', 'OPPORTUNITY_COUNT', 'CONVERSION_RATE', 'TASK_COMPLETION']
+      && isValidOptStr(data, 'filterRegion', 60)
+      && isValidOptStr(data, 'filterSector', 80)
+      && data.targetValue is number && data.targetValue >= 0 && data.targetValue <= 10000000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidExportHistory(data) {
+      return data.keys().hasAll([
+        'ownerId', 'filename', 'format', 'recordCount', 'columnCount',
+        'scopeLabel', 'exportedAtLabel', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'filename', 'format', 'recordCount', 'columnCount',
+        'scopeLabel', 'exportedAtLabel', 'createdAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 240
+      && data.format in ['xlsx', 'csv', 'json', 'pdf']
+      && data.recordCount is number && data.recordCount >= 0 && data.recordCount <= 100000
+      && data.columnCount is number && data.columnCount >= 0 && data.columnCount <= 100
+      && data.scopeLabel is string && data.scopeLabel.size() >= 1 && data.scopeLabel.size() <= 160
+      && data.exportedAtLabel is string && data.exportedAtLabel.size() >= 1 && data.exportedAtLabel.size() <= 60
+      && data.createdAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['ownerId', 'actionType', 'module', 'summary', 'createdAt'])
+      && data.keys().hasOnly(['ownerId', 'actionType', 'module', 'summary', 'entityId', 'createdAt'])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.actionType is string && data.actionType.size() >= 1 && data.actionType.size() <= 80
+      && data.module is string && data.module.size() >= 1 && data.module.size() <= 80
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 400
+      && isValidOptStr(data, 'entityId', 128)
+      && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. User Profiles (PII isolated, no listing)
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && userId == request.auth.uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && userId == request.auth.uid
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'organization', 'roleTitle', 'defaultRegion',
+          'defaultExportFormat', 'notificationsEnabled',
+          'autoRuleHighPriorityTask', 'autoRuleFollowUpReminder', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 2. Buyers & CRM Pipeline
+    match /buyers/{buyerId} {
+      allow get: if isValidId(buyerId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(buyerId)
+        && isValidBuyer(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(buyerId)
+        && isValidBuyer(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'companyName', 'country', 'city', 'region', 'sector',
+            'contactName', 'contactRole', 'email', 'phone', 'website',
+            'licenseNumber', 'annualDemand', 'stage', 'technique',
+            'followUpDate', 'notes', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(buyerId) && isOwner(existing().ownerId);
+    }
+
+    // 3. Opportunities (Opportunity Radar)
+    match /opportunities/{opportunityId} {
+      allow get: if isValidId(opportunityId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(opportunityId)
+        && isValidOpportunity(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          !('relatedBuyerId' in incoming())
+          || incoming().relatedBuyerId == ''
+          || (
+            isValidId(incoming().relatedBuyerId)
+            && existsAfter(/databases/$(database)/documents/buyers/$(incoming().relatedBuyerId))
+            && getAfter(/databases/$(database)/documents/buyers/$(incoming().relatedBuyerId)).data.ownerId == request.auth.uid
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(opportunityId)
+        && isValidOpportunity(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'country', 'industry', 'description', 'source',
+            'priority', 'score', 'status', 'dueDate',
+            'relatedBuyerId', 'relatedCompanyName', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(opportunityId) && isOwner(existing().ownerId);
+    }
+
+    // 4. Business Relationships
+    match /relationships/{relationshipId} {
+      allow get: if isValidId(relationshipId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(relationshipId)
+        && isValidRelationship(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/buyers/$(incoming().sourceBuyerId))
+        && existsAfter(/databases/$(database)/documents/buyers/$(incoming().targetBuyerId))
+        && getAfter(/databases/$(database)/documents/buyers/$(incoming().sourceBuyerId)).data.ownerId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/buyers/$(incoming().targetBuyerId)).data.ownerId == request.auth.uid;
+      allow update: if isVerifiedUser()
+        && isValidId(relationshipId)
+        && isValidRelationship(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().sourceBuyerId == existing().sourceBuyerId
+        && incoming().targetBuyerId == existing().targetBuyerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastInteractionDate', 'interactionCount', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'relationshipType', 'strength', 'status', 'notes',
+            'lastInteractionDate', 'interactionCount', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(relationshipId) && isOwner(existing().ownerId);
+    }
+
+    // 5. Relationship Interactions (Append-only timeline entries)
+    match /relationshipInteractions/{interactionId} {
+      allow get: if isValidId(interactionId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(interactionId)
+        && isValidRelationshipInteraction(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/relationships/$(incoming().relationshipId))
+        && getAfter(/databases/$(database)/documents/relationships/$(incoming().relationshipId)).data.ownerId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(interactionId) && isOwner(existing().ownerId);
+    }
+
+    // 6. Follow-up Tasks & Reminders
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(taskId)
+        && isValidTask(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'priority', 'status', 'dueDate',
+            'relatedBuyerId', 'relatedOpportunityId', 'dependsOnTaskId', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(taskId) && isOwner(existing().ownerId);
+    }
+
+    // 7. Workflow Automation Rules
+    match /workflowRules/{ruleId} {
+      allow get: if isValidId(ruleId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidWorkflowRule(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(ruleId)
+        && isValidWorkflowRule(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['enabled', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['executionCount', 'lastTriggeredAt', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerType', 'actionType', 'enabled', 'updatedAt'])
+        );
+      allow delete: if isValidId(ruleId) && isOwner(existing().ownerId);
+    }
+
+    // 8. Workspace Notifications
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+      allow delete: if isValidId(notificationId) && isOwner(existing().ownerId);
+    }
+
+    // 9. Communication Studio Drafts
+    match /communicationDrafts/{draftId} {
+      allow get: if isValidId(draftId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(draftId)
+        && isValidCommunicationDraft(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(draftId)
+        && isValidCommunicationDraft(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'buyerId', 'companyName', 'recipientEmail', 'communicationType',
+            'subject', 'body', 'tone', 'status', 'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(draftId) && isOwner(existing().ownerId);
+    }
+
+    // 10. Research Collections
+    match /researchCollections/{collectionId} {
+      allow get: if isValidId(collectionId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(collectionId)
+        && isValidResearchCollection(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(collectionId)
+        && isValidResearchCollection(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'color', 'updatedAt']);
+      allow delete: if isValidId(collectionId) && isOwner(existing().ownerId);
+    }
+
+    // 11. Research Notes & Saved Reports
+    match /researchNotes/{noteId} {
+      allow get: if isValidId(noteId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidResearchNote(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          !('collectionId' in incoming())
+          || incoming().collectionId == ''
+          || (
+            isValidId(incoming().collectionId)
+            && existsAfter(/databases/$(database)/documents/researchCollections/$(incoming().collectionId))
+            && getAfter(/databases/$(database)/documents/researchCollections/$(incoming().collectionId)).data.ownerId == request.auth.uid
+          )
+        );
+      allow update: if isVerifiedUser()
+        && isValidId(noteId)
+        && isValidResearchNote(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'collectionId', 'title', 'category', 'country', 'industry',
+          'content', 'tags', 'attachmentName', 'attachmentSummary',
+          'opportunityScore', 'updatedAt'
+        ]);
+      allow delete: if isValidId(noteId) && isOwner(existing().ownerId);
+    }
+
+    // 12. Custom KPI Definitions
+    match /customKpis/{kpiId} {
+      allow get: if isValidId(kpiId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(kpiId)
+        && isValidCustomKpi(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(kpiId)
+        && isValidCustomKpi(incoming())
+        && isOwner(existing().ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'metricType', 'filterRegion', 'filterSector', 'targetValue', 'updatedAt'
+        ]);
+      allow delete: if isValidId(kpiId) && isOwner(existing().ownerId);
+    }
+
+    // 13. Export History (Immutable audit trail)
+    match /exportHistory/{exportId} {
+      allow get: if isValidId(exportId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(exportId)
+        && isValidExportHistory(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(exportId) && isOwner(existing().ownerId);
+    }
+
+    // 14. Activity Logs (Immutable chronological audit trail)
+    match /activityLogs/{logId} {
+      allow get: if isValidId(logId) && isOwner(existing().ownerId);
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isOwner(existing().ownerId);
+    }
+  }
+}

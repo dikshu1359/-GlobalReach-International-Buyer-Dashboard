@@ -1,0 +1,321 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and workspace automation settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "organization": { "type": "string", "maxLength": 160 },
+        "roleTitle": { "type": "string", "maxLength": 120 },
+        "defaultRegion": { "type": "string", "maxLength": 60 },
+        "defaultExportFormat": { "type": "string", "enum": ["xlsx", "csv", "json"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "autoRuleHighPriorityTask": { "type": "boolean" },
+        "autoRuleFollowUpReminder": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "defaultExportFormat", "notificationsEnabled", "autoRuleHighPriorityTask", "autoRuleFollowUpReminder", "createdAt", "updatedAt"]
+    },
+    "Buyer": {
+      "title": "Buyer",
+      "description": "International recruitment buyer and CRM pipeline record owned by a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "city": { "type": "string", "maxLength": 100 },
+        "region": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "sector": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "contactRole": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "website": { "type": "string", "maxLength": 300 },
+        "licenseNumber": { "type": "string", "maxLength": 80 },
+        "annualDemand": { "type": "number" },
+        "stage": { "type": "string", "enum": ["New", "Researching", "Contacted", "Interested", "Negotiation", "Converted", "On Hold"] },
+        "technique": { "type": "string", "enum": ["API Export", "Manual Export"] },
+        "followUpDate": { "type": "string", "maxLength": 32 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "isSample": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyName", "country", "region", "sector", "email", "annualDemand", "stage", "technique", "isSample", "createdAt", "updatedAt"]
+    },
+    "Opportunity": {
+      "title": "Opportunity",
+      "description": "Tracked international business opportunity on the Opportunity Radar.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "country": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "industry": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "source": { "type": "string", "enum": ["Market Intelligence", "API Export", "Manual Research", "Partner Referral"] },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "score": { "type": "number" },
+        "status": { "type": "string", "enum": ["Open", "Evaluating", "Pursuing", "Won", "Archived"] },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "relatedBuyerId": { "type": "string", "maxLength": 128 },
+        "relatedCompanyName": { "type": "string", "maxLength": 180 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "country", "industry", "source", "priority", "score", "status", "createdAt", "updatedAt"]
+    },
+    "Relationship": {
+      "title": "Relationship",
+      "description": "User-defined connection between two buyer companies with strength and partnership status.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceBuyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceCompanyName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "targetBuyerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetCompanyName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "relationshipType": { "type": "string", "enum": ["Partner", "Subsidiary", "Supplier", "Joint Venture", "Client Group", "Referral Network"] },
+        "strength": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Developing", "Dormant"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "lastInteractionDate": { "type": "string", "maxLength": 32 },
+        "interactionCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "sourceBuyerId", "sourceCompanyName", "targetBuyerId", "targetCompanyName", "relationshipType", "strength", "status", "interactionCount", "createdAt", "updatedAt"]
+    },
+    "RelationshipInteraction": {
+      "title": "RelationshipInteraction",
+      "description": "Interaction timeline entry linked to a business relationship.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "relationshipId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channel": { "type": "string", "enum": ["Call", "Meeting", "Email Note", "Briefing"] },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "interactionDate": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "relationshipId", "channel", "summary", "interactionDate", "createdAt"]
+    },
+    "FollowUpTask": {
+      "title": "FollowUpTask",
+      "description": "Actionable follow-up task or automated reminder with optional dependency.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "status": { "type": "string", "enum": ["Pending", "In Progress", "Completed"] },
+        "dueDate": { "type": "string", "maxLength": 32 },
+        "relatedBuyerId": { "type": "string", "maxLength": 128 },
+        "relatedOpportunityId": { "type": "string", "maxLength": 128 },
+        "dependsOnTaskId": { "type": "string", "maxLength": 128 },
+        "triggeredByRuleId": { "type": "string", "maxLength": 128 },
+        "isAutomated": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "priority", "status", "isAutomated", "createdAt", "updatedAt"]
+    },
+    "WorkflowRule": {
+      "title": "WorkflowRule",
+      "description": "Automated workflow trigger-action rule.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "triggerType": { "type": "string", "enum": ["HIGH_PRIORITY_OPPORTUNITY", "BUYER_FOLLOWUP_DUE", "LEAD_STAGE_INTERESTED", "LEAD_STAGE_CONVERTED"] },
+        "actionType": { "type": "string", "enum": ["CREATE_FOLLOWUP_TASK", "CREATE_NOTIFICATION", "GENERATE_DRAFT_REMINDER"] },
+        "enabled": { "type": "boolean" },
+        "executionCount": { "type": "number" },
+        "lastTriggeredAt": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "triggerType", "actionType", "enabled", "executionCount", "createdAt", "updatedAt"]
+    },
+    "WorkspaceNotification": {
+      "title": "WorkspaceNotification",
+      "description": "In-app notification generated by workflows and workspace actions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "category": { "type": "string", "enum": ["workflow", "opportunity", "buyer", "export", "system"] },
+        "read": { "type": "boolean" },
+        "linkView": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "message", "category", "read", "createdAt", "updatedAt"]
+    },
+    "CommunicationDraft": {
+      "title": "CommunicationDraft",
+      "description": "Saved business outreach email, proposal, or follow-up draft.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "buyerId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "maxLength": 180 },
+        "recipientEmail": { "type": "string", "maxLength": 200 },
+        "communicationType": { "type": "string", "enum": ["Business Email", "Partnership Proposal", "Meeting Request", "Follow-up", "Business Introduction"] },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 6000 },
+        "tone": { "type": "string", "enum": ["Executive", "Consultative", "Direct"] },
+        "status": { "type": "string", "enum": ["Draft", "Ready", "Archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "communicationType", "subject", "body", "tone", "status", "createdAt", "updatedAt"]
+    },
+    "ResearchCollection": {
+      "title": "ResearchCollection",
+      "description": "Folder/collection grouping research notes and market reports.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 800 },
+        "color": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "createdAt", "updatedAt"]
+    },
+    "ResearchNote": {
+      "title": "ResearchNote",
+      "description": "Saved market intelligence report, research note, or company dossier.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "collectionId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["Market Research", "Country Comparison", "Strategy Note", "Company Dossier", "Saved Report"] },
+        "country": { "type": "string", "maxLength": 100 },
+        "industry": { "type": "string", "maxLength": 80 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 12000 },
+        "tags": { "type": "array" },
+        "attachmentName": { "type": "string", "maxLength": 200 },
+        "attachmentSummary": { "type": "string", "maxLength": 2000 },
+        "opportunityScore": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "category", "content", "tags", "createdAt", "updatedAt"]
+    },
+    "CustomKpi": {
+      "title": "CustomKpi",
+      "description": "User-defined dynamic KPI formula evaluated against live stored records.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "metricType": { "type": "string", "enum": ["BUYER_COUNT", "ANNUAL_DEMAND", "OPPORTUNITY_COUNT", "CONVERSION_RATE", "TASK_COMPLETION"] },
+        "filterRegion": { "type": "string", "maxLength": 60 },
+        "filterSector": { "type": "string", "maxLength": 80 },
+        "targetValue": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "metricType", "targetValue", "createdAt", "updatedAt"]
+    },
+    "ExportHistory": {
+      "title": "ExportHistory",
+      "description": "Immutable export audit trail record for xlsx, csv, json, or pdf exports.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "filename": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "format": { "type": "string", "enum": ["xlsx", "csv", "json", "pdf"] },
+        "recordCount": { "type": "number" },
+        "columnCount": { "type": "number" },
+        "scopeLabel": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "exportedAtLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "filename", "format", "recordCount", "columnCount", "scopeLabel", "exportedAtLabel", "createdAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable chronological workspace activity record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actionType": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "module": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "actionType", "module", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profile & automation preferences."
+    },
+    "/buyers/{buyerId}": {
+      "schema": { "$ref": "#/entities/Buyer" },
+      "description": "User-owned international buyer & CRM pipeline records."
+    },
+    "/opportunities/{opportunityId}": {
+      "schema": { "$ref": "#/entities/Opportunity" },
+      "description": "User-owned Opportunity Radar items."
+    },
+    "/relationships/{relationshipId}": {
+      "schema": { "$ref": "#/entities/Relationship" },
+      "description": "User-owned business relationship links between buyer companies."
+    },
+    "/relationshipInteractions/{interactionId}": {
+      "schema": { "$ref": "#/entities/RelationshipInteraction" },
+      "description": "User-owned interaction history entries tied to relationships."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/FollowUpTask" },
+      "description": "User-owned follow-up tasks and automated reminders."
+    },
+    "/workflowRules/{ruleId}": {
+      "schema": { "$ref": "#/entities/WorkflowRule" },
+      "description": "User-owned workflow automation trigger-action rules."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/WorkspaceNotification" },
+      "description": "User-owned workspace notifications."
+    },
+    "/communicationDrafts/{draftId}": {
+      "schema": { "$ref": "#/entities/CommunicationDraft" },
+      "description": "User-owned outreach communication drafts."
+    },
+    "/researchCollections/{collectionId}": {
+      "schema": { "$ref": "#/entities/ResearchCollection" },
+      "description": "User-owned knowledge & research collections."
+    },
+    "/researchNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/ResearchNote" },
+      "description": "User-owned saved research notes, market reports, and dossiers."
+    },
+    "/customKpis/{kpiId}": {
+      "schema": { "$ref": "#/entities/CustomKpi" },
+      "description": "User-owned custom KPI definitions."
+    },
+    "/exportHistory/{exportId}": {
+      "schema": { "$ref": "#/entities/ExportHistory" },
+      "description": "User-owned export audit history."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "User-owned immutable workspace activity timeline."
+    }
+  }
+}
