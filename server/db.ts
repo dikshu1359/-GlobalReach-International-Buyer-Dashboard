@@ -8,7 +8,8 @@ declare global {
   var __globalreachMongoLastFailedAt: number | undefined;
 }
 
-const RECONNECT_COOLDOWN_MS = 10_000;
+const RECONNECT_COOLDOWN_MS = 2_000;
+let switchingDatabase = false;
 
 function hasExplicitDbName(uri: string): boolean {
   try {
@@ -96,7 +97,9 @@ function attachConnectionListeners(): void {
   });
 
   mongoose.connection.on('disconnected', () => {
-    globalThis.__globalreachMongoPromise = null;
+    if (!switchingDatabase) {
+      globalThis.__globalreachMongoPromise = null;
+    }
   });
 
   mongoose.connection.on('error', (err) => {
@@ -119,7 +122,7 @@ export async function connectToDatabase(forceRetry = false): Promise<boolean> {
     return false;
   }
 
-  if (mongoose.connection.readyState === 1) {
+  if (mongoose.connection.readyState === 1 && !switchingDatabase) {
     globalThis.__globalreachMongoLastError = null;
     return true;
   }
@@ -143,9 +146,11 @@ export async function connectToDatabase(forceRetry = false): Promise<boolean> {
     family: 4,
     maxPoolSize: 10,
     minPoolSize: 0,
+    maxConnecting: 2,
     maxIdleTimeMS: 30000,
-    serverSelectionTimeoutMS: 5000,
-    connectTimeoutMS: 5000,
+    heartbeatFrequencyMS: 10000,
+    serverSelectionTimeoutMS: 10000,
+    connectTimeoutMS: 10000,
     socketTimeoutMS: 45000,
   };
 
@@ -159,11 +164,16 @@ export async function connectToDatabase(forceRetry = false): Promise<boolean> {
       if (!explicitDb) {
         const scopedDb = await resolveScopedWriteDatabase();
         if (scopedDb && scopedDb !== mongoose.connection.name) {
-          await mongoose.disconnect();
-          await mongoose.connect(uri, {
-            dbName: scopedDb,
-            ...poolOptions,
-          });
+          switchingDatabase = true;
+          try {
+            await mongoose.disconnect();
+            await mongoose.connect(uri, {
+              dbName: scopedDb,
+              ...poolOptions,
+            });
+          } finally {
+            switchingDatabase = false;
+          }
         }
       }
 
