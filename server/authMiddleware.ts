@@ -2,8 +2,8 @@ import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
-import type { DataStore } from './store.ts';
-import type { StoredUser } from './types.ts';
+import type { DataStore } from './store.js';
+import type { StoredUser } from './types.js';
 
 export const SESSION_COOKIE_NAME = 'gr_session';
 
@@ -152,6 +152,16 @@ export function getAllowedOrigins(req?: HeaderOnlyRequest): Set<string> {
   const appUrlEnv = process.env.APP_URL?.trim();
   if (appUrlEnv) {
     allowed.add(appUrlEnv.replace(/\/+$/, ''));
+  }
+
+  for (const vercelHost of [
+    process.env.VERCEL_URL?.trim(),
+    process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim(),
+  ]) {
+    if (vercelHost) {
+      const clean = vercelHost.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+      if (clean) allowed.add(`https://${clean}`);
+    }
   }
 
   if (req) {

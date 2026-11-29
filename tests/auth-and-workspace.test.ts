@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import mongoose from 'mongoose';
-import { createApp } from '../server/app.ts';
-import { isEmailConfigured, setMailSenderForTests } from '../server/email.ts';
-import { MemoryTestStore, MongoDataStore, type DataStore } from '../server/store.ts';
+import { createApp } from '../server/app.js';
+import { isEmailConfigured, setMailSenderForTests } from '../server/email.js';
+import { MemoryTestStore, MongoDataStore, type DataStore } from '../server/store.js';
 
 class CookieJar {
   private cookies = new Map<string, string>();

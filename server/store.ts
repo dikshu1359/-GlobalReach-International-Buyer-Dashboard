@@ -15,7 +15,7 @@ import {
   TaskModel,
   UserModel,
   WorkflowRuleModel,
-} from './models.ts';
+} from './models.js';
 import type {
   SanitizedUser,
   StoredActivityLog,
@@ -33,7 +33,7 @@ import type {
   StoredUser,
   StoredWorkflowRule,
   WorkspaceBootstrapPayload,
-} from './types.ts';
+} from './types.js';
 
 export function makeId(prefix: string): string {
   const rand = crypto.randomBytes(4).toString('hex');

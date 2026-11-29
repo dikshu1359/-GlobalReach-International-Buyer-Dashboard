@@ -2,9 +2,9 @@ import express, { type Request, type Response } from 'express';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createApp } from './server/app.ts';
-import { connectToDatabase } from './server/db.ts';
-import { loadLocalEnvFiles } from './server/env.ts';
+import { createApp } from './server/app.js';
+import { connectToDatabase } from './server/db.js';
+import { loadLocalEnvFiles } from './server/env.js';
 
 loadLocalEnvFiles();
 

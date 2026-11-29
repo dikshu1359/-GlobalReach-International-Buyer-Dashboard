@@ -3,10 +3,10 @@ import {
   createRequireAuth,
   requireDatabaseReady,
   type AuthedRequest,
-} from '../authMiddleware.ts';
-import { SAMPLE_STARTER_BUYERS } from '../sampleStarterData.ts';
-import { sanitizeUser, type DataStore } from '../store.ts';
-import type { StoredBuyer } from '../types.ts';
+} from '../authMiddleware.js';
+import { SAMPLE_STARTER_BUYERS } from '../sampleStarterData.js';
+import { sanitizeUser, type DataStore } from '../store.js';
+import type { StoredBuyer } from '../types.js';
 
 const VALID_STAGES = new Set([
   'New',

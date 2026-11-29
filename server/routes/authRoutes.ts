@@ -9,9 +9,9 @@ import {
   setSessionCookie,
   signSessionToken,
   type AuthedRequest,
-} from '../authMiddleware.ts';
-import { isEmailConfigured, sendPasswordResetEmail } from '../email.ts';
-import { sanitizeUser, type DataStore } from '../store.ts';
+} from '../authMiddleware.js';
+import { isEmailConfigured, sendPasswordResetEmail } from '../email.js';
+import { sanitizeUser, type DataStore } from '../store.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 // Precomputed bcrypt hash for constant-time comparison when an account is not found

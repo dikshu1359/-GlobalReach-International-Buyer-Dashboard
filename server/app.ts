@@ -1,6 +1,6 @@
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import express, { type Request, type Response } from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import dns from 'node:dns/promises';
 import net from 'node:net';
 import {
@@ -8,13 +8,13 @@ import {
   csrfProtection,
   getAllowedOrigins,
   type AuthedRequest,
-} from './authMiddleware.ts';
-import { getDatabaseHealth } from './db.ts';
-import { isEmailConfigured } from './email.ts';
-import { loadLocalEnvFiles } from './env.ts';
-import { createAuthRouter } from './routes/authRoutes.ts';
-import { createWorkspaceRouter } from './routes/workspaceRoutes.ts';
-import { MongoDataStore, type DataStore } from './store.ts';
+} from './authMiddleware.js';
+import { getDatabaseHealth } from './db.js';
+import { isEmailConfigured } from './email.js';
+import { loadLocalEnvFiles } from './env.js';
+import { createAuthRouter } from './routes/authRoutes.js';
+import { createWorkspaceRouter } from './routes/workspaceRoutes.js';
+import { MongoDataStore, type DataStore } from './store.js';
 
 function isPrivateOrBlockedIp(ip: string): boolean {
   if (net.isIPv4(ip)) {
@@ -494,6 +494,42 @@ export function createApp(options?: {
         );
         res.json({ mode: 'rule-based-demo', reply: fallback });
       }
+    },
+  );
+
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API route not found.' });
+  });
+
+  app.use(
+    '/api',
+    (
+      err: unknown,
+      _req: Request,
+      res: Response,
+      _next: NextFunction,
+    ) => {
+      void _next;
+      if (err instanceof Error && err.message === 'CORS origin denied') {
+        res.status(403).json({ error: 'Origin is not permitted by CORS policy.' });
+        return;
+      }
+      if (
+        typeof err === 'object' &&
+        err !== null &&
+        'type' in err &&
+        (err as { type?: string }).type === 'entity.parse.failed'
+      ) {
+        res.status(400).json({ error: 'Invalid JSON request payload.' });
+        return;
+      }
+      console.error(
+        '[GLOBALREACH] Unhandled API error:',
+        err instanceof Error ? err.message : err,
+      );
+      res.status(500).json({
+        error: 'Internal server error while processing API request.',
+      });
     },
   );
 

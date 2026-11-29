@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { loadLocalEnvFiles } from './env.ts';
+import { loadLocalEnvFiles } from './env.js';
 
 declare global {
   var __globalreachMongoPromise: Promise<boolean> | null | undefined;

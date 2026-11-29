@@ -1,4 +1,34 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+function resolveApiBase(): string {
+  const raw = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (!raw) return '';
+
+  const normalized = raw.endsWith('/api') ? raw.slice(0, -4) : raw;
+
+  if (typeof window !== 'undefined') {
+    const currentHost = window.location.hostname;
+    const isLocalHost = currentHost === 'localhost' || currentHost === '127.0.0.1';
+    if (!isLocalHost) {
+      try {
+        const parsed = new URL(normalized);
+        const targetHost = parsed.hostname;
+        // Never allow a hardcoded localhost or AI Studio preview URL baked into a production build
+        if (
+          targetHost === 'localhost' ||
+          targetHost === '127.0.0.1' ||
+          (!currentHost.endsWith('.run.app') && targetHost.endsWith('.run.app'))
+        ) {
+          return '';
+        }
+      } catch {
+        return '';
+      }
+    }
+  }
+
+  return normalized;
+}
+
+const API_BASE = resolveApiBase();
 
 export function apiUrl(path: string): string {
   if (path.startsWith('http://') || path.startsWith('https://')) {
@@ -65,7 +95,9 @@ export async function apiFetch<T>(
     const msg =
       typeof parsed.error === 'string' && parsed.error
         ? parsed.error
-        : `Request failed with status ${res.status}`;
+        : res.status === 404
+          ? `Backend endpoint not found (HTTP 404) for ${rest.method || 'GET'} ${path}. Verify /api serverless deployment.`
+          : `Request failed with status ${res.status} for ${rest.method || 'GET'} ${path}`;
     throw new ApiError(msg, res.status, parsed);
   }
 
