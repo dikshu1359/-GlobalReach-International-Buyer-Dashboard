@@ -112,10 +112,21 @@ function attachConnectionListeners(): void {
   });
 }
 
+function readMongoUriFromEnv(): string {
+  let raw = process.env.MONGODB_URI?.trim() || '';
+  if (
+    (raw.startsWith('"') && raw.endsWith('"')) ||
+    (raw.startsWith("'") && raw.endsWith("'"))
+  ) {
+    raw = raw.slice(1, -1).trim();
+  }
+  return raw;
+}
+
 export async function connectToDatabase(forceRetry = false): Promise<boolean> {
   loadLocalEnvFiles();
 
-  const uri = process.env.MONGODB_URI?.trim();
+  const uri = readMongoUriFromEnv();
   if (!uri) {
     globalThis.__globalreachMongoLastError =
       'MONGODB_URI is not configured in server environment variables.';
@@ -157,7 +168,7 @@ export async function connectToDatabase(forceRetry = false): Promise<boolean> {
   const attempt = (async () => {
     try {
       await mongoose.connect(uri, {
-        ...(!explicitDb ? { dbName: 'globalreach' } : {}),
+        ...(!explicitDb ? { dbName: 'Globalreach' } : {}),
         ...poolOptions,
       });
 
@@ -204,7 +215,7 @@ export function getDatabaseHealth(): {
   diagnostic: string | null;
 } {
   loadLocalEnvFiles();
-  const uriConfigured = Boolean(process.env.MONGODB_URI?.trim());
+  const uriConfigured = Boolean(readMongoUriFromEnv());
   const readyState = mongoose.connection.readyState;
   const connected = readyState === 1;
   return {

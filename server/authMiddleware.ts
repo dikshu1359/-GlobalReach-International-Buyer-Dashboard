@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import rateLimit from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
+import { getDatabaseHealth } from './db.js';
 import type { DataStore } from './store.js';
 import type { StoredUser } from './types.js';
 
@@ -220,9 +221,13 @@ export function csrfProtection(
 export function requireDatabaseReady(store: DataStore) {
   return (_req: Request, res: Response, next: NextFunction): void => {
     if (!store.isReady()) {
+      const dbHealth = getDatabaseHealth();
+      const message = dbHealth.uriConfigured
+        ? dbHealth.diagnostic ||
+          'MongoDB is temporarily unavailable on the server. Please retry.'
+        : 'MongoDB is not connected on the server. Configure MONGODB_URI in server environment variables to enable database persistence.';
       res.status(503).json({
-        error:
-          'MongoDB is not connected on the server. Configure MONGODB_URI in server environment variables to enable database persistence.',
+        error: message,
       });
       return;
     }

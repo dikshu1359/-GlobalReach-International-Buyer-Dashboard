@@ -248,7 +248,7 @@ function buildRuleBasedStrategyReply(
 
 export function createApp(options?: {
   store?: DataStore;
-  ensureConnected?: () => Promise<boolean>;
+  ensureConnected?: (forceRetry?: boolean) => Promise<boolean>;
 }) {
   loadLocalEnvFiles();
   const store = options?.store ?? new MongoDataStore();
@@ -300,7 +300,7 @@ export function createApp(options?: {
 
   app.get('/api/health', async (_req: Request, res: Response) => {
     if (ensureConnected && !store.isReady()) {
-      await ensureConnected();
+      await ensureConnected(true);
     }
     const connected = store.isReady();
     const dbHealth = ensureConnected ? getDatabaseHealth() : null;
