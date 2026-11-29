@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useGlobalReach } from '../context/GlobalReachContext';
 import { DashboardView } from '../types/buyer';
+import { apiFetch } from '../lib/api';
 
 interface ChatMessage {
   id: string;
@@ -30,7 +31,6 @@ export const AiStrategyAdvisorView: React.FC = () => {
     opportunities,
     tasks,
     capabilities,
-    getAuthToken,
     setActiveView,
     logActivity,
   } = useGlobalReach();
@@ -64,17 +64,12 @@ export const AiStrategyAdvisorView: React.FC = () => {
     setLoading(true);
 
     try {
-      const token = await getAuthToken();
-      if (!token) {
-        throw new Error('Authentication session required to query Strategy Advisor.');
-      }
-
-      const res = await fetch('/api/strategy-advisor', {
+      const payload = await apiFetch<{
+        reply?: string;
+        mode?: string;
+        error?: string;
+      }>('/api/strategy-advisor', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
         body: JSON.stringify({
           question: q,
           buyers: buyers.map((b) => ({
@@ -102,15 +97,6 @@ export const AiStrategyAdvisorView: React.FC = () => {
           })),
         }),
       });
-
-      const payload = (await res.json()) as {
-        reply?: string;
-        mode?: string;
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(payload.error || 'Strategy Advisor request failed.');
-      }
 
       setMessages((prev) => [
         ...prev,
@@ -165,8 +151,8 @@ export const AiStrategyAdvisorView: React.FC = () => {
           </div>
           <p className="text-xs text-slate-600 leading-relaxed">
             {capabilities.geminiConfigured
-              ? 'Queries are answered via server-side Gemini grounded strictly in your stored Firestore records.'
-              : 'No GEMINI_API_KEY is configured on the server. The advisor computes answers deterministically from your live Firestore buyers, opportunities, and follow-up tasks without inventing data.'}
+              ? 'Queries are answered via server-side Gemini grounded strictly in your stored MongoDB workspace records.'
+              : 'No GEMINI_API_KEY is configured on the server. The advisor computes answers deterministically from your live MongoDB workspace buyers, opportunities, and follow-up tasks without inventing data.'}
           </p>
         </div>
 

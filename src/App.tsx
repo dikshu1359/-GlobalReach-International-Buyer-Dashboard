@@ -30,15 +30,27 @@ import { KnowledgeWorkspaceView } from './components/KnowledgeWorkspaceView';
 import { ExportHistoryView } from './components/ExportHistoryView';
 import { ProfileView, SettingsView } from './components/ProfileSettingsViews';
 
-type AppRoute = 'landing' | 'login' | 'register' | 'forgot-password' | 'dashboard';
+type AppRoute =
+  | 'landing'
+  | 'login'
+  | 'register'
+  | 'forgot-password'
+  | 'reset-password'
+  | 'dashboard';
 
 function parseRouteFromLocation(): AppRoute {
   const path = window.location.pathname.toLowerCase();
   if (path === '/login') return 'login';
   if (path === '/register') return 'register';
   if (path === '/forgot-password') return 'forgot-password';
+  if (path === '/reset-password') return 'reset-password';
   if (path === '/dashboard') return 'dashboard';
   return 'landing';
+}
+
+function readResetTokenFromLocation(): string {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('token') || '';
 }
 
 function routeToPath(route: AppRoute): string {
@@ -49,6 +61,8 @@ function routeToPath(route: AppRoute): string {
       return '/register';
     case 'forgot-password':
       return '/forgot-password';
+    case 'reset-password':
+      return '/reset-password';
     case 'dashboard':
       return '/dashboard';
     default:
@@ -76,6 +90,9 @@ const AppContent: React.FC = () => {
   } = useGlobalReach();
 
   const [route, setRoute] = useState<AppRoute>(() => parseRouteFromLocation());
+  const [resetToken, setResetToken] = useState<string>(() =>
+    readResetTokenFromLocation(),
+  );
   const [pendingDashboardTab, setPendingDashboardTab] =
     useState<DashboardView>('overview');
   const [authRedirectNotice, setAuthRedirectNotice] = useState('');
@@ -103,18 +120,54 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     const onPopState = () => {
       setRoute(parseRouteFromLocation());
+      setResetToken(readResetTokenFromLocation());
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
+    const onAuthExpired = () => {
+      setRoute((prev) => {
+        if (prev === 'dashboard') {
+          setAuthRedirectNotice('Your session has expired. Please sign in again.');
+          if (window.location.pathname !== '/login') {
+            window.history.replaceState({}, '', '/login');
+          }
+          return 'login';
+        }
+        return prev;
+      });
+    };
+    window.addEventListener('globalreach:auth-expired', onAuthExpired);
+    return () =>
+      window.removeEventListener('globalreach:auth-expired', onAuthExpired);
+  }, []);
+
+  useEffect(() => {
     if (!authReady) return;
     if (route === 'dashboard' && !user) {
-      setAuthRedirectNotice('Sign in with Google to open your GLOBALREACH workspace.');
+      setAuthRedirectNotice((prev) =>
+        prev || 'Sign in to open your GLOBALREACH workspace.',
+      );
       setRoute('login');
       if (window.location.pathname !== '/login') {
         window.history.replaceState({}, '', '/login');
+      }
+      return;
+    }
+
+    if (
+      user &&
+      (route === 'login' ||
+        route === 'register' ||
+        route === 'forgot-password' ||
+        route === 'reset-password')
+    ) {
+      setAuthRedirectNotice('');
+      setRoute('dashboard');
+      if (window.location.pathname !== '/dashboard') {
+        window.history.replaceState({}, '', '/dashboard');
       }
     }
   }, [authReady, user, route]);
@@ -122,7 +175,7 @@ const AppContent: React.FC = () => {
   const navigate = (nextRoute: AppRoute, noticeMsg = '') => {
     if (nextRoute === 'dashboard' && !user) {
       setAuthRedirectNotice(
-        noticeMsg || 'Sign in with Google to access the GLOBALREACH dashboard.',
+        noticeMsg || 'Sign in to access your GLOBALREACH dashboard.',
       );
       setRoute('login');
       window.history.pushState({}, '', '/login');
@@ -130,8 +183,25 @@ const AppContent: React.FC = () => {
       return;
     }
 
+    if (
+      user &&
+      (nextRoute === 'login' ||
+        nextRoute === 'register' ||
+        nextRoute === 'forgot-password' ||
+        nextRoute === 'reset-password')
+    ) {
+      setAuthRedirectNotice('');
+      setRoute('dashboard');
+      window.history.pushState({}, '', '/dashboard');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     setAuthRedirectNotice(noticeMsg);
     setRoute(nextRoute);
+    if (nextRoute === 'reset-password') {
+      setResetToken(readResetTokenFromLocation());
+    }
     const targetPath = routeToPath(nextRoute);
     if (window.location.pathname !== targetPath) {
       window.history.pushState({}, '', targetPath);
@@ -147,7 +217,7 @@ const AppContent: React.FC = () => {
     } else {
       navigate(
         'login',
-        'Sign in with Google to access your persistent GLOBALREACH dashboard.',
+        'Sign in to access your persistent GLOBALREACH dashboard.',
       );
     }
   };
@@ -240,8 +310,29 @@ const AppContent: React.FC = () => {
     );
   }
 
-  if (route === 'login' || route === 'register' || route === 'forgot-password') {
-    if (authReady && user) {
+  if (
+    route === 'login' ||
+    route === 'register' ||
+    route === 'forgot-password' ||
+    route === 'reset-password'
+  ) {
+    if (!authReady) {
+      return (
+        <div className="min-h-screen bg-[#F3F1FF] flex items-center justify-center p-6">
+          <div className="bg-white rounded-2xl border border-indigo-100 px-8 py-6 shadow-sm text-center space-y-2">
+            <div className="w-8 h-8 rounded-full border-2 border-[#635BFF] border-t-transparent animate-spin mx-auto" />
+            <div className="text-sm font-bold text-[#252447]">
+              Checking GLOBALREACH Session...
+            </div>
+            <div className="text-xs text-slate-500">
+              Verifying authentication state
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    if (user) {
       return (
         <DashboardShell
           onNavigateLanding={() => navigate('landing')}
@@ -266,6 +357,7 @@ const AppContent: React.FC = () => {
       <AuthViews
         mode={route as AuthMode}
         redirectNotice={authRedirectNotice}
+        initialResetToken={resetToken}
         onNavigateAuth={(mode) => navigate(mode)}
         onBackHome={() => navigate('landing')}
         onAuthSuccess={handleAuthSuccess}

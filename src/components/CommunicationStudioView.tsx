@@ -179,7 +179,7 @@ export const CommunicationStudioView: React.FC = () => {
         <div className="flex items-start gap-2.5 text-xs text-slate-600">
           <Info size={16} className="text-[#635BFF] shrink-0 mt-0.5" />
           <span>
-            Drafts are grounded in your selected buyer&apos;s saved country, sector, contact, and demand fields and stored in Firestore.{' '}
+            Drafts are grounded in your selected buyer&apos;s saved country, sector, contact, and demand fields and stored in your MongoDB workspace.{' '}
             {!capabilities.emailSendingConfigured && (
               <strong className="text-[#252447]">
                 External SMTP / email dispatch is not configured — copy ready drafts to send from your corporate mail client.

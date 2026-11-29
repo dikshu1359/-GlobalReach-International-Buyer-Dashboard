@@ -894,7 +894,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               Ready to Expand Into New International Markets?
             </h2>
             <p className="text-sm sm:text-base text-indigo-100">
-              Sign in with Google to initialize your persistent GLOBALREACH workspace and start tracking buyers, opportunities, and exports.
+              Create an account or sign in to initialize your persistent GLOBALREACH workspace and start tracking buyers, opportunities, and exports.
             </p>
           </div>
 

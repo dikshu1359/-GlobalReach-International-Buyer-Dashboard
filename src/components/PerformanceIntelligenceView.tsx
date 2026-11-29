@@ -190,7 +190,7 @@ export const PerformanceIntelligenceView: React.FC = () => {
               Live Conversion & Performance Analytics
             </h2>
             <p className="text-xs text-slate-500">
-              All metrics and custom KPI formulas evaluate directly from persisted Firestore records.
+              All metrics and custom KPI formulas evaluate directly from persisted MongoDB workspace records.
             </p>
           </div>
         </div>

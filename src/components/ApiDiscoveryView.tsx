@@ -10,7 +10,7 @@ import {
 import { BuyerRecord, IndustrySector, Region } from '../types/buyer';
 import { API_CATALOG_BUYERS, REGIONS, SECTORS } from '../data/seedBuyers';
 import { mapRawRowsToBuyers } from '../utils/excelExport';
-import { useGlobalReach } from '../context/GlobalReachContext';
+import { apiFetch } from '../lib/api';
 
 interface ApiDiscoveryViewProps {
   existingBuyers: BuyerRecord[];
@@ -25,7 +25,6 @@ export const ApiDiscoveryView: React.FC<ApiDiscoveryViewProps> = ({
   onImportBuyers,
   onDirectExport,
 }) => {
-  const { getAuthToken } = useGlobalReach();
   const [sourceMode, setSourceMode] = useState<SourceMode>('registry');
   const [region, setRegion] = useState<Region | 'All'>('All');
   const [sector, setSector] = useState<IndustrySector | 'All'>('All');
@@ -95,30 +94,16 @@ export const ApiDiscoveryView: React.FC<ApiDiscoveryViewProps> = ({
 
     setIsLoading(true);
     try {
-      const idToken = await getAuthToken();
-      if (!idToken) {
-        throw new Error('Authentication session required to query external endpoints.');
-      }
-
-      const response = await fetch('/api/api-export/fetch', {
+      const data = await apiFetch<{
+        payload?: unknown;
+        error?: string;
+      }>('/api/api-export/fetch', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`,
-        },
         body: JSON.stringify({
           url: customUrl.trim(),
           bearerToken: bearerToken.trim(),
         }),
       });
-
-      const data = (await response.json()) as {
-        payload?: unknown;
-        error?: string;
-      };
-      if (!response.ok) {
-        throw new Error(data.error || `HTTP ${response.status}`);
-      }
 
       const payload = data.payload;
       const rawArray = Array.isArray(payload)

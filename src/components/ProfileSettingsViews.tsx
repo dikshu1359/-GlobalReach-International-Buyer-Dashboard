@@ -71,7 +71,7 @@ export const ProfileView: React.FC = () => {
         <div className="p-3.5 rounded-xl bg-[#F5F4FF] border border-indigo-100 text-xs space-y-1.5">
           <div className="flex items-center gap-1.5 font-semibold text-[#635BFF]">
             <ShieldCheck size={14} />
-            Authenticated Google Cloud Workspace
+            Authenticated Private Workspace
           </div>
           <p className="text-slate-600">
             All buyers, opportunities, research briefs, and exports are strictly isolated to your authenticated user ID.

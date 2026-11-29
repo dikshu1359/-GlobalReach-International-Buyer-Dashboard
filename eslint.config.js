@@ -2,10 +2,9 @@ import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
-import firebaseRulesPlugin from '@firebase/eslint-plugin-security-rules';
 
 export default tseslint.config(
-  { ignores: ['dist/**/*', 'node_modules/**/*', 'DRAFT_firestore.rules', 'firestore.rules.test.ts'] },
+  { ignores: ['dist/**/*', 'node_modules/**/*'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],
@@ -23,5 +22,4 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
     },
   },
-  firebaseRulesPlugin.configs['flat/recommended'],
 );
